@@ -141,27 +141,34 @@
             -webkit-user-select: text;
         }
 
-        /* 100% INVERTED HARDWARE BOUNDED PRINT MEDIA CONFIGURATION MAPS */
+        /* HARDWARE PRINT MANAGER: STRILES OVERRIDES BACK TO HIGH CONTRAST LIGHT MODE */
         @media print {
+            body, html { background: #ffffff !important; color: #212529 !important; }
             body * { visibility: hidden; background: transparent !important; }
+            
             .canvas-container, .canvas-container * { visibility: visible; }
             .canvas-container { 
                 position: absolute; left: 0; top: 0; width: 210mm; height: 297mm; max-height: none; 
-                overflow: visible; padding: 0; box-shadow: none; border: none; background: transparent;
+                overflow: visible; padding: 0; box-shadow: none; border: none; background: #ffffff !important;
             }
             .a4-sheet-wrapper {
                 width: 210mm !important; min-height: 297mm !important;
-                padding: 15mm 15mm 15mm 15mm !important; 
-                margin: 0; float: none; background: #ffffff !important; /* Inverts automatically to save ink on paper prints */
+                padding: 15mm !important; 
+                margin: 0; float: none; background: #ffffff !important;
             }
             #scoreSvg {
                 width: 180mm !important;
             }
-            /* Recalibrate vector strokes back to dark colors only for pure paper outputs */
+            /* Overwrite dark mode vector colors to pure black/gray for ink-friendly layout paper */
             .svg-swara { fill: #212529 !important; }
-            .svg-swara-kan { fill: #7f8c8d !important; }
+            .svg-swara-kan { fill: #5c5f66 !important; }
             .svg-global-taal { fill: #212529 !important; }
-            .svg-taal-divider { stroke: #495057 !important; }
+            .svg-meta-tag { fill: #212529 !important; }
+            .svg-taal-divider { stroke: #212529 !important; }
+            .svg-meend { stroke: #212529 !important; }
+            .svg-andolan { stroke: #212529 !important; }
+            .svg-murki { stroke: #212529 !important; }
+            
             @page { size: A4 portrait; margin: 0; }
         }
     </style>
@@ -189,7 +196,6 @@
         </div>
     </div>
 
-    <!-- Input Swaras Matrix Entry -->
     <div class="control-panel">
         <h3>1. Swaras Matrix Entry</h3>
         <div style="font-size:0.6rem; color:#909296; margin-bottom:2px;">Mandra (.)</div>
@@ -231,7 +237,6 @@
         </div>
     </div>
 
-    <!-- Nuances Control Block -->
     <div class="control-panel">
         <h3>2. Nuances & Layout Modifiers</h3>
         <div class="action-grid">
@@ -246,7 +251,6 @@
         </div>
     </div>
 
-    <!-- Document Layout Engine -->
     <div class="control-panel">
         <h3>3. Setup Layout & File Exports</h3>
         <div style="display:grid; grid-template-columns: 1fr 1fr; gap:4px; margin-bottom: 6px;">
@@ -272,7 +276,6 @@
         </button>
     </div>
 
-    <!-- Portable Base64 Backup and Restore System -->
     <div class="control-panel">
         <h3>4. Portable Base64 Progress Backup</h3>
         <textarea id="backupStringBox" class="backup-textarea" placeholder="Base64 data stream will display here..."></textarea>
@@ -418,7 +421,6 @@
         clearSelection();
     }
 
-    // Explicit verification to map elements correctly within boundaries context rules
     function applyAndolan() {
         selectedIndices.forEach(idx => { if(scoreItems[idx].type === 'note') scoreItems[idx].andolan = !scoreItems[idx].andolan; });
         clearSelection();
@@ -569,7 +571,7 @@
             }
         });
         svg.setAttribute("width", "720"); 
-        svg.setAttribute("height", (extremeY + lineSpacing));
+        svg.setAttribute("height", extremeY + lineSpacing);
     }
 
     function triggerNativeA4PrintPDF() {
