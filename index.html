@@ -3,15 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>HNS Dark Mode Canvas Engine</title>
+    <title>HNS Synchronized A4 Engine</title>
     <style>
         :root {
-            --bg-color: #121212;
-            --panel-bg: #1e1e1e;
-            --border-color: #333333;
-            --primary-color: #e0e0e0;
-            --accent-color: #ff9233;
-            --selected-color: #40c057;
+            --bg-color: #f8f9fa;
+            --panel-bg: #ffffff;
+            --border-color: #ced4da;
+            --primary-color: #212529;
+            --accent-color: #d35400;
+            --selected-color: #2b8a3e;
             
             /* Precision A4 Scale Calculations */
             --a4-width: 820px;   
@@ -35,25 +35,25 @@
             max-width: 100%;
         }
 
-        /* Simulated Dark A4 Manuscript Sheet Container Viewport */
+        /* Simulated A4 Manuscript Sheet Container Viewport */
         .canvas-container {
-            background: #25262b;
-            border: 2px solid #373a40;
+            background: #adb5bd;
+            border: 2px solid #6c757d;
             border-radius: 8px;
             padding: 0;
             overflow-x: auto;
             overflow-y: auto;
             max-height: 260px;
-            box-shadow: inset 0 2px 4px rgba(0,0,0,0.5);
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.15);
             -webkit-overflow-scrolling: touch;
         }
 
-        /* Dark mode physical sheet simulator wrapper */
+        /* The physical sheet simulator layout view wrapper card */
         .a4-sheet-wrapper {
-            background: #1a1b1e;
+            background: white;
             width: var(--a4-width);
             box-sizing: border-box;
-            padding: 50px; 
+            padding: 50px 50px 50px 50px; 
             position: relative;
         }
 
@@ -69,7 +69,7 @@
             padding: 6px;
         }
 
-        h3 { margin: 0 0 4px 0; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.5px; color: #909296;}
+        h3 { margin: 0 0 4px 0; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.5px; color: #495057;}
 
         .wrapping-swara-grid {
             display: flex;
@@ -89,16 +89,15 @@
             font-size: 0.8rem;
             font-weight: 600;
             border-radius: 6px;
-            border: 1px solid #4d4d4d;
-            background: #2c2e33;
-            color: #e0e0e0;
+            border: 1px solid #ced4da;
+            background: #e9ecef;
             display: inline-flex;
             align-items: center;
             justify-content: center;
             box-sizing: border-box;
         }
 
-        button:active { background: #373a40; }
+        button:active { background: #dee2e6; }
         
         .swara-btn { 
             flex: 1 1 calc(14% - 3px);
@@ -108,24 +107,22 @@
             font-size: 0.8rem;
         }
         
-        /* Functional Palette Tuned for Dark Themes */
-        .cmd-danger { background: #5c1d1d; color: #fcc2c2; border-color: #8c2e2e; }
-        .cmd-action { background: #134e3a; color: #c3fae8; border-color: #197152; }
-        .cmd-backup { background: #1a237e; color: #c5cae9; border-color: #283593; }
+        .cmd-danger { background: #ffe3e3; color: #c92a2a; border-color: #ffc9c9; }
+        .cmd-action { background: #e3faf2; color: #099268; border-color: #c3fae8; }
+        .cmd-backup { background: #eef2ff; color: #4338ca; border-color: #c7d2fe; }
 
-        /* SVG Color Mappings calibrated for dark mode canvas readability */
-        .svg-swara { font-family: Courier, monospace; font-size: 14px; font-weight: bold; fill: #ffffff; text-anchor: middle; cursor: pointer; }
-        .svg-swara.selected { fill: var(--selected-color); filter: drop-shadow(0px 0px 3px rgba(64,192,87,0.8)); }
+        .svg-swara { font-family: Courier, monospace; font-size: 14px; font-weight: bold; fill: #212529; text-anchor: middle; cursor: pointer; }
+        .svg-swara.selected { fill: var(--selected-color); filter: drop-shadow(0px 0px 2px rgba(43,138,62,0.6)); }
         
-        .svg-swara-kan { font-family: Courier, monospace; font-size: 11px; font-weight: bold; fill: #a0aec0; text-anchor: middle; cursor: pointer; }
-        .svg-swara-kan.selected { fill: var(--selected-color); filter: drop-shadow(0px 0px 3px rgba(64,192,87,0.8)); }
+        .svg-swara-kan { font-family: Courier, monospace; font-size: 11px; font-weight: bold; fill: #7f8c8d; text-anchor: middle; cursor: pointer; }
+        .svg-swara-kan.selected { fill: var(--selected-color); filter: drop-shadow(0px 0px 2px rgba(43,138,62,0.6)); }
         
-        .svg-meta-tag { font-family: sans-serif; font-size: 9px; font-weight: bold; fill: #da77f2; text-anchor: middle; }
-        .svg-global-taal { font-family: sans-serif; font-size: 11px; font-weight: 800; fill: #e0e0e0; }
+        .svg-meta-tag { font-family: sans-serif; font-size: 9px; font-weight: bold; fill: #ae3ec9; text-anchor: middle; }
+        .svg-global-taal { font-family: sans-serif; font-size: 11px; font-weight: 800; fill: #212529; }
         .svg-meend { fill: none; stroke: var(--accent-color); stroke-width: 1.5; }
-        .svg-andolan { fill: none; stroke: #38d9a9; stroke-width: 1.4; stroke-linejoin: round; stroke-linecap: round;}
-        .svg-murki { fill: none; stroke: #da77f2; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
-        .svg-taal-divider { stroke: #909296; stroke-width: 2.5; cursor: pointer; }
+        .svg-andolan { fill: none; stroke: #1098ad; stroke-width: 1.4; stroke-linejoin: round; stroke-linecap: round;}
+        .svg-murki { fill: none; stroke: #ae3ec9; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+        .svg-taal-divider { stroke: #495057; stroke-width: 2.5; cursor: pointer; }
         .svg-taal-divider.selected { stroke: var(--selected-color); }
 
         .backup-textarea {
@@ -133,42 +130,29 @@
             min-height: 44px;
             font-family: monospace;
             font-size: 0.75rem;
-            background: #141517;
+            background: #f8f9fa;
             padding: 6px;
             resize: none;
-            color: #a0aec0;
             user-select: text;
             -webkit-user-select: text;
         }
 
-        /* HARDWARE PRINT MANAGER: STRILES OVERRIDES BACK TO HIGH CONTRAST LIGHT MODE */
+        /* 100% HARDWARE BOUNDED SYNCHRONIZED RECONCILIATION PRINT MEDIA INJECTION RULE MAPS */
         @media print {
-            body, html { background: #ffffff !important; color: #212529 !important; }
             body * { visibility: hidden; background: transparent !important; }
-            
             .canvas-container, .canvas-container * { visibility: visible; }
             .canvas-container { 
                 position: absolute; left: 0; top: 0; width: 210mm; height: 297mm; max-height: none; 
-                overflow: visible; padding: 0; box-shadow: none; border: none; background: #ffffff !important;
+                overflow: visible; padding: 0; box-shadow: none; border: none; background: transparent;
             }
             .a4-sheet-wrapper {
                 width: 210mm !important; min-height: 297mm !important;
-                padding: 15mm !important; 
-                margin: 0; float: none; background: #ffffff !important;
+                padding: 15mm 15mm 15mm 15mm !important; 
+                margin: 0; float: none; background: transparent;
             }
             #scoreSvg {
                 width: 180mm !important;
             }
-            /* Overwrite dark mode vector colors to pure black/gray for ink-friendly layout paper */
-            .svg-swara { fill: #212529 !important; }
-            .svg-swara-kan { fill: #5c5f66 !important; }
-            .svg-global-taal { fill: #212529 !important; }
-            .svg-meta-tag { fill: #212529 !important; }
-            .svg-taal-divider { stroke: #212529 !important; }
-            .svg-meend { stroke: #212529 !important; }
-            .svg-andolan { stroke: #212529 !important; }
-            .svg-murki { stroke: #212529 !important; }
-            
             @page { size: A4 portrait; margin: 0; }
         }
     </style>
@@ -198,7 +182,7 @@
 
     <div class="control-panel">
         <h3>1. Swaras Matrix Entry</h3>
-        <div style="font-size:0.6rem; color:#909296; margin-bottom:2px;">Mandra (.)</div>
+        <div style="font-size:0.6rem; color:#6c757d; margin-bottom:2px;">Mandra (.)</div>
         <div class="wrapping-swara-grid">
             <button class="swara-btn" style="border-bottom:3px solid #2196f3;" onclick="handleSwaraInput('m','Mandra')">m.</button>
             <button class="swara-btn" style="border-bottom:3px solid #2196f3;" onclick="handleSwaraInput('M','Mandra')">M.</button>
@@ -208,7 +192,7 @@
             <button class="swara-btn" style="border-bottom:3px solid #2196f3;" onclick="handleSwaraInput('n','Mandra')">n.</button>
             <button class="swara-btn" style="border-bottom:3px solid #2196f3;" onclick="handleSwaraInput('N','Mandra')">N.</button>
         </div>
-        <div style="font-size:0.6rem; color:#909296; margin:2px 0;">Madhya</div>
+        <div style="font-size:0.6rem; color:#6c757d; margin:2px 0;">Madhya</div>
         <div class="wrapping-swara-grid">
             <button class="swara-btn" style="border-bottom:3px solid #2ecc71;" onclick="handleSwaraInput('S','Madhya')">S</button>
             <button class="swara-btn" style="border-bottom:3px solid #2ecc71;" onclick="handleSwaraInput('r','Madhya')">r</button>
@@ -223,7 +207,7 @@
             <button class="swara-btn" style="border-bottom:3px solid #2ecc71;" onclick="handleSwaraInput('n','Madhya')">n</button>
             <button class="swara-btn" style="border-bottom:3px solid #2ecc71;" onclick="handleSwaraInput('N','Madhya')">N</button>
         </div>
-        <div style="font-size:0.6rem; color:#909296; margin:2px 0;">Taar (') & Rest Space</div>
+        <div style="font-size:0.6rem; color:#6c757d; margin:2px 0;">Taar (') & Rest Space</div>
         <div class="wrapping-swara-grid">
             <button class="swara-btn" style="border-bottom:3px solid #e74c3c;" onclick="handleSwaraInput('S','Taar')">S'</button>
             <button class="swara-btn" style="border-bottom:3px solid #e74c3c;" onclick="handleSwaraInput('r','Taar')">r'</button>
@@ -233,7 +217,7 @@
             <button class="swara-btn" style="border-bottom:3px solid #e74c3c;" onclick="handleSwaraInput('m','Taar')">m'</button>
             <button class="swara-btn" style="border-bottom:3px solid #e74c3c;" onclick="handleSwaraInput('M','Taar')">M'</button>
             <button class="swara-btn" style="border-bottom:3px solid #e74c3c;" onclick="handleSwaraInput('P','Taar')">P'</button>
-            <button class="swara-btn" style="background:#495057; border-bottom:3px solid #909296; font-weight:bold; font-size:1rem;" onclick="handleSwaraInput('—','Madhya')">—</button>
+            <button class="swara-btn" style="background:#dee2e6; border-bottom:3px solid #495057; font-weight:bold; font-size:1rem;" onclick="handleSwaraInput('—','Madhya')">—</button>
         </div>
     </div>
 
@@ -271,7 +255,7 @@
                 <option value="4">Taali (4)</option>
             </select>
         </div>
-        <button onclick="triggerNativeA4PrintPDF()" style="width:100%; background:#2c3e50; border-color:#34495e; color:white; min-height:36px; margin-bottom: 8px;">
+        <button onclick="triggerNativeA4PrintPDF()" style="width:100%; background:var(--primary-color); color:white; min-height:36px; margin-bottom: 8px;">
             Generate & Save Final Manuscript (A4 PDF)
         </button>
     </div>
@@ -517,7 +501,7 @@
                 let nyasLine = document.createElementNS("http://www.w3.org/2000/svg", "line");
                 nyasLine.setAttribute("x1", pos.x - 7); nyasLine.setAttribute("y1", pos.y - 18);
                 nyasLine.setAttribute("x2", pos.x + 7); nyasLine.setAttribute("y2", pos.y - 18);
-                nyasLine.setAttribute("stroke", "#ffffff"); nyasLine.setAttribute("stroke-width", "1.5"); svg.appendChild(nyasLine);
+                nyasLine.setAttribute("stroke", "black"); nyasLine.setAttribute("stroke-width", "1.5"); svg.appendChild(nyasLine);
             }
 
             let txt = document.createElementNS("http://www.w3.org/2000/svg", "text");
@@ -566,11 +550,12 @@
                 if(startPos.y === endPos.y) {
                     let path = document.createElementNS("http://www.w3.org/2000/svg", "path"); let midX = (startPos.x + endPos.x) / 2;
                     path.setAttribute("d", `M ${startPos.x - 4} ${startPos.y + 15} Q ${midX} ${startPos.y + 24} ${endPos.x + 4} ${startPos.y + 15}`);
-                    path.setAttribute("fill", "none"); path.setAttribute("stroke", "#ffffff"); path.setAttribute("stroke-width", "1.2"); svg.appendChild(path);
+                    path.setAttribute("fill", "none"); path.setAttribute("stroke", "#212529"); path.setAttribute("stroke-width", "1.2"); svg.appendChild(path);
                 }
             }
         });
-        svg.setAttribute("width", "720"); 
+        let extremeY = coordsMap.length > 0 ? coordsMap[coordsMap.length - 1].y : topInitialY;
+        svg.setAttribute("width", 720); // Fixed straight JS string representation rule definition
         svg.setAttribute("height", extremeY + lineSpacing);
     }
 
