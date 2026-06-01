@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>HNS Synchronized A4 Engine</title>
+    <style>
+        :root {
+            --bg-color: #f8f9fa;
+            --panel-bg: #ffffff;
+            --border-color: #ced4da;
+            --primary-color: #212529;
+            --accent-color: #d35400;
+            --selected-color: #2b8a3e;
+            
+            /* Precision A4 Scale Calculations */
+            --a4-width: 820px;   
+            --a4-content: 720px; 
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--primary-color);
+            margin: 0;
+            padding: 6px;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .container {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            max-width: 100%;
+        }
+
+        /* Simulated A4 Manuscript Sheet Container Viewport */
+        .canvas-container {
+            background: #adb5bd;
+            border: 2px solid #6c757d;
+            border-radius: 8px;
+            padding: 0;
+            overflow-x: auto;
+            overflow-y: auto;
+            max-height: 260px;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.15);
+            -webkit-overflow-scrolling: touch;
+        }
+
+        /* The physical sheet simulator layout view wrapper card */
+        .a4-sheet-wrapper {
+            background: white;
+            width: var(--a4-width);
+            box-sizing: border-box;
+            padding: 50px 50px 50px 50px; 
+            position: relative;
+        }
+
+        #scoreSvg {
+            display: block;
+            width: var(--a4-content) !important;
+        }
+
+        .control-panel {
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 6px;
+        }
+
+        h3 { margin: 0 0 4px 0; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.5px; color: #495057;}
+
+        .wrapping-swara-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 3px;
+            margin-bottom: 4px;
+        }
+
+        .action-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 4px;
+        }
+
+        button, select, textarea {
+            min-height: 38px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            border-radius: 6px;
+            border: 1px solid #ced4da;
+            background: #e9ecef;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            box-sizing: border-box;
+        }
+
+        button:active { background: #dee2e6; }
+        
+        .swara-btn { 
+            flex: 1 1 calc(14% - 3px);
+            min-width: 36px; 
+            min-height: 38px;
+            padding: 1px;
+            font-size: 0.8rem;
+        }
+        
+        .cmd-danger { background: #ffe3e3; color: #c92a2a; border-color: #ffc9c9; }
+        .cmd-action { background: #e3faf2; color: #099268; border-color: #c3fae8; }
+        .cmd-backup { background: #eef2ff; color: #4338ca; border-color: #c7d2fe; }
+
+        .svg-swara { font-family: Courier, monospace; font-size: 14px; font-weight: bold; fill: #212529; text-anchor: middle; cursor: pointer; }
+        .svg-swara.selected { fill: var(--selected-color); filter: drop-shadow(0px 0px 2px rgba(43,138,62,0.6)); }
+        
+        .svg-swara-kan { font-family: Courier, monospace; font-size: 11px; font-weight: bold; fill: #7f8c8d; text-anchor: middle; cursor: pointer; }
+        .svg-swara-kan.selected { fill: var(--selected-color); filter: drop-shadow(0px 0px 2px rgba(43,138,62,0.6)); }
+        
+        .svg-meta-tag { font-family: sans-serif; font-size: 9px; font-weight: bold; fill: #ae3ec9; text-anchor: middle; }
+        .svg-global-taal { font-family: sans-serif; font-size: 11px; font-weight: 800; fill: #212529; }
+        .svg-meend { fill: none; stroke: var(--accent-color); stroke-width: 1.5; }
+        .svg-andolan { fill: none; stroke: #1098ad; stroke-width: 1.4; stroke-linejoin: round; stroke-linecap: round;}
+        .svg-murki { fill: none; stroke: #ae3ec9; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+        .svg-taal-divider { stroke: #495057; stroke-width: 2.5; cursor: pointer; }
+        .svg-taal-divider.selected { stroke: var(--selected-color); }
+
+        .backup-textarea {
+            width: 100%;
+            min-height: 44px;
+            font-family: monospace;
+            font-size: 0.75rem;
+            background: #f8f9fa;
+            padding: 6px;
+            resize: none;
+            user-select: text;
+            -webkit-user-select: text;
+        }
+
+        /* 100% HARDWARE BOUNDED SYNCHRONIZED RECONCILIATION PRINT MEDIA INJECTION RULE MAPS */
+        @media print {
+            body * { visibility: hidden; background: transparent !important; }
+            .canvas-container, .canvas-container * { visibility: visible; }
+            .canvas-container { 
+                position: absolute; left: 0; top: 0; width: 210mm; height: 297mm; max-height: none; 
+                overflow: visible; padding: 0; box-shadow: none; border: none; background: transparent;
+            }
+            .a4-sheet-wrapper {
+                width: 210mm !important; min-height: 297mm !important;
+                padding: 15mm 15mm 15mm 15mm !important; 
+                margin: 0; float: none; background: transparent;
+            }
+            #scoreSvg {
+                width: 180mm !important;
+            }
+            @page { size: A4 portrait; margin: 0; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+    <div class="canvas-container" id="canvasViewport">
+        <div class="a4-sheet-wrapper">
+            <svg id="scoreSvg" height="500"></svg>
+        </div>
+    </div>
+
+    <div id="selectionBar" style="font-size:0.7rem; font-weight:bold; color:var(--selected-color); padding: 0 2px; display:none;">
+        Selected index range: <span id="lblIndices">None</span>
+    </div>
+
+    <div class="control-panel">
+        <div class="action-grid">
+            <button class="cmd-danger" onclick="backspace()">⌫ Back</button>
+            <button class="cmd-action" onclick="clearSelection()">✕ Clear</button>
+            <button onclick="addNewLine()">↵ Line</button>
+            <button class="cmd-action" onclick="addVibhaagAfterSelected()">| Vibhaag After</button>
+        </div>
+    </div>
+
+    <div class="control-panel">
+        <h3>1. Swaras Matrix Entry</h3>
+        <div style="font-size:0.6rem; color:#6c757d; margin-bottom:2px;">Mandra (.)</div>
+        <div class="wrapping-swara-grid">
+            <button class="swara-btn" style="border-bottom:3px solid #2196f3;" onclick="handleSwaraInput('m','Mandra')">m.</button>
+            <button class="swara-btn" style="border-bottom:3px solid #2196f3;" onclick="handleSwaraInput('M','Mandra')">M.</button>
+            <button class="swara-btn" style="border-bottom:3px solid #2196f3;" onclick="handleSwaraInput('P','Mandra')">P.</button>
+            <button class="swara-btn" style="border-bottom:3px solid #2196f3;" onclick="handleSwaraInput('d','Mandra')">d.</button>
+            <button class="swara-btn" style="border-bottom:3px solid #2196f3;" onclick="handleSwaraInput('D','Mandra')">D.</button>
+            <button class="swara-btn" style="border-bottom:3px solid #2196f3;" onclick="handleSwaraInput('n','Mandra')">n.</button>
+            <button class="swara-btn" style="border-bottom:3px solid #2196f3;" onclick="handleSwaraInput('N','Mandra')">N.</button>
+        </div>
+        <div style="font-size:0.6rem; color:#6c757d; margin:2px 0;">Madhya</div>
+        <div class="wrapping-swara-grid">
+            <button class="swara-btn" style="border-bottom:3px solid #2ecc71;" onclick="handleSwaraInput('S','Madhya')">S</button>
+            <button class="swara-btn" style="border-bottom:3px solid #2ecc71;" onclick="handleSwaraInput('r','Madhya')">r</button>
+            <button class="swara-btn" style="border-bottom:3px solid #2ecc71;" onclick="handleSwaraInput('R','Madhya')">R</button>
+            <button class="swara-btn" style="border-bottom:3px solid #2ecc71;" onclick="handleSwaraInput('g','Madhya')">g</button>
+            <button class="swara-btn" style="border-bottom:3px solid #2ecc71;" onclick="handleSwaraInput('G','Madhya')">G</button>
+            <button class="swara-btn" style="border-bottom:3px solid #2ecc71;" onclick="handleSwaraInput('m','Madhya')">m</button>
+            <button class="swara-btn" style="border-bottom:3px solid #2ecc71;" onclick="handleSwaraInput('M','Madhya')">M</button>
+            <button class="swara-btn" style="border-bottom:3px solid #2ecc71;" onclick="handleSwaraInput('P','Madhya')">P</button>
+            <button class="swara-btn" style="border-bottom:3px solid #2ecc71;" onclick="handleSwaraInput('d','Madhya')">d</button>
+            <button class="swara-btn" style="border-bottom:3px solid #2ecc71;" onclick="handleSwaraInput('D','Madhya')">D</button>
+            <button class="swara-btn" style="border-bottom:3px solid #2ecc71;" onclick="handleSwaraInput('n','Madhya')">n</button>
+            <button class="swara-btn" style="border-bottom:3px solid #2ecc71;" onclick="handleSwaraInput('N','Madhya')">N</button>
+        </div>
+        <div style="font-size:0.6rem; color:#6c757d; margin:2px 0;">Taar (') & Rest Space</div>
+        <div class="wrapping-swara-grid">
+            <button class="swara-btn" style="border-bottom:3px solid #e74c3c;" onclick="handleSwaraInput('S','Taar')">S'</button>
+            <button class="swara-btn" style="border-bottom:3px solid #e74c3c;" onclick="handleSwaraInput('r','Taar')">r'</button>
+            <button class="swara-btn" style="border-bottom:3px solid #e74c3c;" onclick="handleSwaraInput('R','Taar')">R'</button>
+            <button class="swara-btn" style="border-bottom:3px solid #e74c3c;" onclick="handleSwaraInput('g','Taar')">g'</button>
+            <button class="swara-btn" style="border-bottom:3px solid #e74c3c;" onclick="handleSwaraInput('G','Taar')">G'</button>
+            <button class="swara-btn" style="border-bottom:3px solid #e74c3c;" onclick="handleSwaraInput('m','Taar')">m'</button>
+            <button class="swara-btn" style="border-bottom:3px solid #e74c3c;" onclick="handleSwaraInput('M','Taar')">M'</button>
+            <button class="swara-btn" style="border-bottom:3px solid #e74c3c;" onclick="handleSwaraInput('P','Taar')">P'</button>
+            <button class="swara-btn" style="background:#dee2e6; border-bottom:3px solid #495057; font-weight:bold; font-size:1rem;" onclick="handleSwaraInput('—','Madhya')">—</button>
+        </div>
+    </div>
+
+    <div class="control-panel">
+        <h3>2. Nuances & Layout Modifiers</h3>
+        <div class="action-grid">
+            <button onclick="applyMeend()">Meend (~)</button>
+            <button onclick="applyMatraBowl()">Matra ∪</button>
+            <button onclick="applyAndolan()">Andolan ⌣</button>
+            <button onclick="applyMurki()">Murki ^^^</button>
+        </div>
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:4px; margin-top:4px;">
+            <button onclick="applyNyas()">Nyas (_)</button>
+            <button onclick="toggleSelectedNoteToKan()" style="background:var(--accent-color); color:white; border-color:var(--accent-color);">Kan Swara ( )</button>
+        </div>
+    </div>
+
+    <div class="control-panel">
+        <h3>3. Setup Layout & File Exports</h3>
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:4px; margin-bottom: 6px;">
+            <select id="taalSelector" onchange="renderCanvas()" style="font-size:0.8rem;">
+                <option value="Teentaal">Teentaal (4+4+4+4)</option>
+                <option value="Dadra">Dadra (3+3)</option>
+                <option value="Jhaptal">Jhaptal (2+3+2+3)</option>
+                <option value="Rupak">Rupak (3+2+2)</option>
+                <option value="Ektaal">Ektaal (2+2+2+2+2+2)</option>
+            </select>
+            <select id="markerAssigner" onchange="applyTaalMarker()" style="font-size:0.8rem;">
+                <option value="">Set Cycle Marker...</option>
+                <option value="REMOVE">Remove Marker</option>
+                <option value="X">Sam (X)</option>
+                <option value="0">Khali (0)</option>
+                <option value="2">Taali (2)</option>
+                <option value="3">Taali (3)</option>
+                <option value="4">Taali (4)</option>
+            </select>
+        </div>
+        <button onclick="triggerNativeA4PrintPDF()" style="width:100%; background:var(--primary-color); color:white; min-height:36px; margin-bottom: 8px;">
+            Generate & Save Final Manuscript (A4 PDF)
+        </button>
+    </div>
+
+    <div class="control-panel">
+        <h3>4. Portable Base64 Progress Backup</h3>
+        <textarea id="backupStringBox" class="backup-textarea" placeholder="Base64 data stream will display here..."></textarea>
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:4px; margin-top:6px;">
+            <button class="cmd-backup" onclick="generateBackupString()">Copy Safe Progress Block</button>
+            <button class="cmd-action" onclick="restoreProgressFromString()">Paste & Restore Progress</button>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    const chromaticMap = { 'S':0, 'r':1, 'R':2, 'g':3, 'G':4, 'm':5, 'M':6, 'P':7, 'd':8, 'D':9, 'n':10, 'N':11, '—':0 };
+    let scoreItems = []; 
+    let selectedIndices = [];
+
+    function initDemo() {
+        scoreItems = [
+            { type: 'note', swara: 'N', octave: 'Mandra' },
+            { type: 'note', swara: 'S', octave: 'Madhya', isKan: true },
+            { type: 'note', swara: 'N', octave: 'Mandra' },
+            { type: 'note', swara: 'm', octave: 'Mandra' },
+            { type: 'note', swara: 'N', octave: 'Mandra' },
+            { type: 'vibhaag' },
+            { type: 'note', swara: 'S', octave: 'Madhya', taalMarker: 'X' },
+            { type: 'note', swara: '—', octave: 'Madhya' },
+            { type: 'note', swara: '—', octave: 'Madhya' },
+            { type: 'vibhaag' },
+            { type: 'note', swara: '—', octave: 'Madhya', taalMarker: '0' },
+            { type: 'note', swara: 'G', octave: 'Madhya' },
+            { type: 'note', swara: 'R', octave: 'Madhya' },
+            { type: 'note', swara: 'G', octave: 'Madhya' },
+            { type: 'note', swara: 'R', octave: 'Madhya' },
+            { type: 'vibhaag' }
+        ];
+        scoreItems[0].matraTarget = 2;
+        scoreItems[3].matraTarget = 4;
+        scoreItems[11].meendTarget = 12;
+        scoreItems[13].meendTarget = 14;
+        renderCanvas();
+    }
+
+    function generateBackupString() {
+        if(scoreItems.length === 0) { alert("Canvas is empty. Add swaras to compile a progress string."); return; }
+        try {
+            let dataPayload = { score: scoreItems, taal: document.getElementById('taalSelector').value };
+            let jsonString = JSON.stringify(dataPayload);
+            let base64String = btoa(unescape(encodeURIComponent(jsonString)));
+            let targetBox = document.getElementById('backupStringBox');
+            targetBox.value = base64String; targetBox.select(); targetBox.setSelectionRange(0, 99999); 
+            navigator.clipboard.writeText(base64String);
+            alert("Progress encrypted to Base64 and copied to clipboard successfully!");
+        } catch(err) { alert("Error compiling progress string: " + err.message); }
+    }
+
+    function restoreProgressFromString() {
+        let incomingString = document.getElementById('backupStringBox').value.trim();
+        if(!incomingString) { alert("Please paste your saved Base64 string into the progress block box first."); return; }
+        try {
+            let decodedJson = decodeURIComponent(escape(atob(incomingString)));
+            let parsedPayload = JSON.parse(decodedJson);
+            if (parsedPayload && parsedPayload.score) {
+                scoreItems = parsedPayload.score;
+                if(parsedPayload.taal) { document.getElementById('taalSelector').value = parsedPayload.taal; }
+                clearSelection(); renderCanvas(); alert("Progress successfully restored!");
+            } else { throw new Error("Invalid structure."); }
+        } catch(err) { alert("Failed to restore: Invalid or corrupted Base64 string data."); }
+    }
+
+    function handleSwaraInput(swaraChar, octaveStr) {
+        if (selectedIndices.length === 2) {
+            let start = selectedIndices[0]; let end = selectedIndices[1];
+            if (Math.abs(start - end) === 1) {
+                let insertPosition = Math.max(start, end);
+                scoreItems.splice(insertPosition, 0, { type: 'note', swara: swaraChar, octave: octaveStr, nyas: false, andolan: false, murki: false });
+                clearSelection(); renderCanvas(); return;
+            }
+        }
+        scoreItems.push({ type: 'note', swara: swaraChar, octave: octaveStr, nyas: false, andolan: false, murki: false });
+        renderCanvas(); autoScrollCanvas();
+    }
+
+    function toggleSelectedNoteToKan() {
+        selectedIndices.forEach(idx => { if(scoreItems[idx] && scoreItems[idx].type === 'note') { scoreItems[idx].isKan = !scoreItems[idx].isKan; } });
+        clearSelection(); renderCanvas();
+    }
+
+    function addVibhaagAfterSelected() {
+        if(selectedIndices.length === 0) { alert("Select a note on the canvas first to insert a Vibhaag division bar directly after it."); return; }
+        let targetIdx = selectedIndices[selectedIndices.length - 1];
+        scoreItems.splice(targetIdx + 1, 0, { type: 'vibhaag' });
+        clearSelection(); renderCanvas();
+    }
+
+    function addNewLine() { scoreItems.push({ type: 'line-break' }); renderCanvas(); }
+
+    function backspace() {
+        if (selectedIndices.length > 0) {
+            selectedIndices.sort((a, b) => b - a);
+            selectedIndices.forEach(idx => { scoreItems.splice(idx, 1); });
+            clearSelection();
+        } else if (scoreItems.length > 0) {
+            scoreItems.pop();
+        }
+        renderCanvas();
+    }
+
+    function handleItemClick(idx) {
+        if (selectedIndices.includes(idx)) {
+            selectedIndices = selectedIndices.filter(i => i !== idx);
+        } else {
+            if (selectedIndices.length >= 2) selectedIndices.shift();
+            selectedIndices.push(idx); selectedIndices.sort((a, b) => a - b);
+        }
+        const bar = document.getElementById('selectionBar');
+        if(selectedIndices.length > 0) {
+            bar.style.display = 'block'; document.getElementById('lblIndices').innerText = selectedIndices.join(', ');
+        } else {
+            bar.style.display = 'none';
+        }
+        renderCanvas();
+    }
+
+    function clearSelection() {
+        selectedIndices = []; document.getElementById('selectionBar').style.display = 'none'; renderCanvas();
+    }
+
+    function applyMeend() {
+        if(selectedIndices.length === 2) {
+            let start = selectedIndices[0]; let end = selectedIndices[1];
+            if(scoreItems[start].meendTarget === end) { delete scoreItems[start].meendTarget; } 
+            else { scoreItems[start].meendTarget = end; }
+        }
+        clearSelection();
+    }
+
+    function applyMatraBowl() {
+        if(selectedIndices.length === 2) {
+            let start = selectedIndices[0]; let end = selectedIndices[1];
+            if(scoreItems[start].matraTarget === end) { delete scoreItems[start].matraTarget; } 
+            else { scoreItems[start].matraTarget = end; }
+        }
+        clearSelection();
+    }
+
+    function applyAndolan() {
+        selectedIndices.forEach(idx => { if(scoreItems[idx].type === 'note') scoreItems[idx].andolan = !scoreItems[idx].andolan; });
+        clearSelection();
+    }
+
+    function applyMurki() {
+        selectedIndices.forEach(idx => { if(scoreItems[idx].type === 'note') scoreItems[idx].murki = !scoreItems[idx].murki; });
+        clearSelection();
+    }
+
+    function applyNyas() {
+        selectedIndices.forEach(idx => { if(scoreItems[idx].type === 'note') scoreItems[idx].nyas = !scoreItems[idx].nyas; });
+        clearSelection();
+    }
+
+    function applyTaalMarker() {
+        let marker = document.getElementById('markerAssigner').value;
+        if(!marker || selectedIndices.length === 0) return;
+        selectedIndices.forEach(idx => { if (scoreItems[idx] && scoreItems[idx].type === 'note') { scoreItems[idx].taalMarker = (marker === "REMOVE" || scoreItems[idx].taalMarker === marker) ? null : marker; } });
+        document.getElementById('markerAssigner').value = ''; clearSelection();
+    }
+
+    function getPitchWeight(noteObj) {
+        if(!noteObj) return 0;
+        let base = chromaticMap[noteObj.swara] || 0;
+        if(noteObj.octave === 'Mandra') base -= 12;
+        if(noteObj.octave === 'Taar') base += 12;
+        return base;
+    }
+
+    function computeUnifiedPositions(items, maxWidthBound, columnStep, lineStep, topOffset, leftMargin) {
+        let currentX = leftMargin; let currentY = topOffset; let positions = [];
+        for (let i = 0; i < items.length; i++) {
+            let item = items[i];
+            if (item.type === 'line-break') {
+                currentX = leftMargin; currentY += lineStep; positions.push({ x: currentX, y: currentY }); continue;
+            }
+            if (item.type !== 'vibhaag') {
+                if (currentX + columnStep > maxWidthBound) { currentX = leftMargin; currentY += lineStep; }
+            }
+            if (item.type === 'vibhaag') {
+                let midPointX = currentX - (columnStep / 2); positions.push({ x: midPointX, y: currentY });
+            } else {
+                positions.push({ x: currentX, y: currentY }); currentX += columnStep;
+            }
+        }
+        return positions;
+    }
+
+    function renderCanvas() {
+        const svg = document.getElementById('scoreSvg'); svg.innerHTML = '';
+        let currentTaalText = document.getElementById('taalSelector').value;
+        let globalTaalHeader = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        globalTaalHeader.setAttribute("x", "20"); globalTaalHeader.setAttribute("y", "20");
+        globalTaalHeader.setAttribute("class", "svg-global-taal");
+        globalTaalHeader.textContent = `Taal Cycle Mode: ${currentTaalText}`; svg.appendChild(globalTaalHeader);
+
+        let colWidth = 24; let lineSpacing = 85; 
+        let leftMargin = 20; 
+        let topInitialY = 70;
+        let maxWidth = 680; 
+        
+        let coordsMap = computeUnifiedPositions(scoreItems, maxWidth, colWidth, lineSpacing, topInitialY, leftMargin);
+
+        scoreItems.forEach((item, idx) => {
+            let pos = coordsMap[idx]; if (!pos || item.type === 'line-break') return;
+
+            if (item.type === 'vibhaag') {
+                let line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+                line.setAttribute("x1", pos.x); line.setAttribute("y1", pos.y - 32); line.setAttribute("x2", pos.x); line.setAttribute("y2", pos.y + 15);
+                let classList = "svg-taal-divider"; if (selectedIndices.includes(idx)) classList += " selected";
+                line.setAttribute("class", classList); line.setAttribute("onclick", `handleItemClick(${idx})`); svg.appendChild(line); return;
+            }
+
+            if (item.taalMarker) {
+                let markerTxt = document.createElementNS("http://www.w3.org/2000/svg", "text");
+                markerTxt.setAttribute("x", pos.x); markerTxt.setAttribute("y", pos.y - 38); markerTxt.setAttribute("class", "svg-meta-tag");
+                markerTxt.textContent = item.taalMarker; svg.appendChild(markerTxt);
+            }
+
+            if (item.swara !== '—' && !item.isKan) {
+                if (item.octave === "Mandra") {
+                    let dot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+                    dot.setAttribute("cx", pos.x); dot.setAttribute("cy", pos.y + 8); dot.setAttribute("r", 1.8);
+                    dot.setAttribute("fill", "#2196f3"); svg.appendChild(dot);
+                } else if (item.octave === "Taar") {
+                    let dot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+                    dot.setAttribute("cx", pos.x); dot.setAttribute("cy", pos.y - 16); dot.setAttribute("r", 1.8);
+                    dot.setAttribute("fill", "#f44336"); svg.appendChild(dot);
+                }
+            }
+
+            if (item.nyas) {
+                let nyasLine = document.createElementNS("http://www.w3.org/2000/svg", "line");
+                nyasLine.setAttribute("x1", pos.x - 7); nyasLine.setAttribute("y1", pos.y - 18);
+                nyasLine.setAttribute("x2", pos.x + 7); nyasLine.setAttribute("y2", pos.y - 18);
+                nyasLine.setAttribute("stroke", "black"); nyasLine.setAttribute("stroke-width", "1.5"); svg.appendChild(nyasLine);
+            }
+
+            let txt = document.createElementNS("http://www.w3.org/2000/svg", "text");
+            txt.setAttribute("x", pos.x); txt.setAttribute("y", pos.y);
+            if(item.isKan) {
+                txt.setAttribute("class", "svg-swara-kan" + (selectedIndices.includes(idx) ? " selected" : "")); txt.textContent = `(${item.swara})`;
+            } else {
+                txt.setAttribute("class", "svg-swara" + (selectedIndices.includes(idx) ? " selected" : "")); txt.textContent = item.swara;
+            }
+            txt.setAttribute("onclick", `handleItemClick(${idx})`); svg.appendChild(txt);
+        });
+
+        scoreItems.forEach((item, idx) => {
+            let startPos = coordsMap[idx]; if (!startPos) return;
+            let topElementY = startPos.y - 20;
+
+            if (item.murki) {
+                let nextPos = coordsMap[idx + 1]; let hasForwardConnection = (scoreItems[idx + 1] && scoreItems[idx + 1].murki && nextPos && nextPos.y === startPos.y);
+                let p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+                if (hasForwardConnection) p.setAttribute("d", `M ${startPos.x-6} ${topElementY} L ${startPos.x-3} ${topElementY-4} L ${startPos.x} ${topElementY} L ${startPos.x+3} ${topElementY-4} L ${startPos.x+6} ${topElementY} L ${nextPos.x-6} ${topElementY}`);
+                else p.setAttribute("d", `M ${startPos.x-6} ${topElementY} L ${startPos.x-3} ${topElementY-4} L ${startPos.x} ${topElementY} L ${startPos.x+3} ${topElementY-4} L ${startPos.x+6} ${topElementY}`);
+                p.setAttribute("class", "svg-murki"); svg.appendChild(p);
+            }
+
+            if (item.andolan) {
+                let nextPos = coordsMap[idx + 1]; let hasForwardConnection = (scoreItems[idx + 1] && scoreItems[idx + 1].andolan && nextPos && nextPos.y === startPos.y);
+                let p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+                if (hasForwardConnection) p.setAttribute("d", `M ${startPos.x-7} ${topElementY} C ${startPos.x-4} ${topElementY-6}, ${startPos.x} ${topElementY-6}, ${startPos.x} ${topElementY} C ${startPos.x} ${topElementY+3}, ${startPos.x-2} ${topElementY+3}, ${startPos.x} ${topElementY} C ${startPos.x+3} ${topElementY-6}, ${startPos.x+7} ${topElementY-6}, ${startPos.x+7} ${topElementY} L ${nextPos.x-7} ${topElementY}`);
+                else p.setAttribute("d", `M ${startPos.x-7} ${topElementY} C ${startPos.x-4} ${topElementY-6}, ${startPos.x} ${topElementY-6}, ${startPos.x} ${topElementY} C ${startPos.x} ${topElementY+3}, ${startPos.x-2} ${topElementY+3}, ${startPos.x} ${topElementY} C ${startPos.x+3} ${topElementY-6}, ${startPos.x+7} ${topElementY-6}, ${startPos.x+7} ${topElementY}`);
+                p.setAttribute("class", "svg-andolan"); svg.appendChild(p);
+            }
+
+            if (item.meendTarget !== undefined && coordsMap[item.meendTarget]) {
+                let endPos = coordsMap[item.meendTarget];
+                if(startPos.y === endPos.y) {
+                    let startWeight = getPitchWeight(item); let endWeight = getPitchWeight(scoreItems[item.meendTarget]);
+                    let path = document.createElementNS("http://www.w3.org/2000/svg", "path"); let midX = (startPos.x + endPos.x) / 2;
+                    if (endWeight >= startWeight) path.setAttribute("d", `M ${startPos.x} ${startPos.y - 12} Q ${midX} ${startPos.y + 2} ${endPos.x} ${endPos.y - 12}`);
+                    else path.setAttribute("d", `M ${startPos.x} ${startPos.y - 12} Q ${midX} ${startPos.y - 26} ${endPos.x} ${endPos.y - 12}`);
+                    path.setAttribute("class", "svg-meend"); svg.appendChild(path);
+                }
+            }
+
+            if (item.matraTarget !== undefined && coordsMap[item.matraTarget]) {
+                let endPos = coordsMap[item.matraTarget];
+                if(startPos.y === endPos.y) {
+                    let path = document.createElementNS("http://www.w3.org/2000/svg", "path"); let midX = (startPos.x + endPos.x) / 2;
+                    path.setAttribute("d", `M ${startPos.x - 4} ${startPos.y + 15} Q ${midX} ${startPos.y + 24} ${endPos.x + 4} ${startPos.y + 15}`);
+                    path.setAttribute("fill", "none"); path.setAttribute("stroke", "#212529"); path.setAttribute("stroke-width", "1.2"); svg.appendChild(path);
+                }
+            }
+        });
+        let extremeY = coordsMap.length > 0 ? coordsMap[coordsMap.length - 1].y : topInitialY;
+        svg.setAttribute("width", 720); // Fixed straight JS string representation rule definition
+        svg.setAttribute("height", extremeY + lineSpacing);
+    }
+
+    function triggerNativeA4PrintPDF() {
+        clearSelection();
+        window.print();
+    }
+
+    function autoScrollCanvas() { const container = document.getElementById('canvasViewport'); container.scrollLeft = container.scrollWidth; }
+    window.onload = function() { initDemo(); };
+</script>
+</body>
+</html>
+
